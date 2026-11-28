@@ -18,7 +18,7 @@ exports.login = async (req, res) => {
     const isValid = await bcrypt.compare(password, admin.password);
     if (!isValid) return res.status(401).json({ message: 'Credenciais inválidas' });
 
-    const token = jwt.sign({ id: admin.id, username: admin.username }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: admin.id, username: admin.username, role: 'admin' }, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRES_IN || '8h',
     });
 
