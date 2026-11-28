@@ -29,6 +29,21 @@ export default function ReceiptsPending() {
     }
   };
 
+  // O comprovante só é entregue com o token do admin, então não dá para
+  // usar um link comum: baixamos o arquivo autenticado e abrimos numa aba.
+  const openReceipt = async (id) => {
+    const tab = window.open('', '_blank');
+    try {
+      const res = await api.get(`/admin/orders/receipts/${id}/file`, { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      if (tab) tab.location.href = url; else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      if (tab) tab.close();
+      toast.error('Erro ao abrir comprovante');
+    }
+  };
+
   return (
     <Container className="py-4">
       <h2 className="mb-3">Recibos pendentes</h2>
@@ -52,7 +67,7 @@ export default function ReceiptsPending() {
               <td>{proof.status}</td>
               <td>
                 {proof.filePath ? (
-                  <a href={proof.filePath} target="_blank" rel="noreferrer">Ver arquivo</a>
+                  <Button size="sm" variant="link" className="p-0" onClick={() => openReceipt(proof.id)}>Ver arquivo</Button>
                 ) : '—'}
               </td>
               <td>

@@ -40,7 +40,7 @@ exports.uploadReceipt = async (req, res) => {
 
   const proof = await PaymentProof.create({
     orderId: order.id,
-    filePath: `/uploads/receipts/${req.file.filename}`,
+    filePath: `receipts/${req.file.filename}`,
     originalName: req.file.originalname,
     status: 'pending',
   });

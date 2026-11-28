@@ -1,5 +1,7 @@
 const { Order, OrderItem, Product, Customer, PaymentProof } = require('../models');
+const fs = require('fs');
 const { ORDER_STATUS, ADMIN_SETTABLE_STATUSES } = require('../utils/orderStatus');
+const { resolveReceiptPath } = require('../utils/uploadSafety');
 
 // GET /admin/orders?status=preparing  (sem status = todos)
 exports.listOrders = async (req, res) => {
@@ -26,6 +28,21 @@ exports.listPendingReceipts = async (_req, res) => {
     order: [['createdAt', 'ASC']],
   });
   res.json(proofs);
+};
+
+// GET /admin/orders/receipts/:id/file  (somente admin)
+exports.downloadReceipt = async (req, res) => {
+  const proof = await PaymentProof.findByPk(req.params.id);
+  if (!proof) return res.status(404).json({ message: 'Comprovante não encontrado' });
+
+  const filePath = resolveReceiptPath(proof.filePath);
+  if (!filePath || !fs.existsSync(filePath)) {
+    return res.status(404).json({ message: 'Arquivo do comprovante não encontrado' });
+  }
+
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, no-store');
+  res.sendFile(filePath);
 };
 
 // PATCH /admin/orders/receipts/:id/approve

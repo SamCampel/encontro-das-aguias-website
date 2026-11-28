@@ -25,7 +25,12 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Comprovantes antigos ainda estão em uploads/receipts: nunca servi-los publicamente.
+// O admin acessa pela rota autenticada GET /api/admin/orders/receipts/:id/file.
+app.use('/uploads/receipts', (_req, res) => res.status(404).end());
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff'),
+}));
 
 app.use('/api', publicRoutes);
 app.use('/api/admin', adminRoutes);
@@ -39,7 +44,7 @@ app.get('/health', (_req, res) => res.json({ ok: true }));
 app.use((err, _req, res, _next) => {
   console.error(err);
   if (err.name === 'MulterError') return res.status(400).json({ message: `Upload inválido: ${err.message}` });
-  if (err.message === 'Somente imagens são permitidas') return res.status(400).json({ message: err.message });
+  if (err.message && err.message.startsWith('Somente imagens')) return res.status(400).json({ message: err.message });
   return res.status(500).json({ message: 'Erro interno do servidor' });
 });
 

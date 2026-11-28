@@ -1,6 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { IMAGE_TYPES, safeFilename } = require('../utils/uploadSafety');
 
 const uploadDir = path.join(__dirname, '..', 'uploads');
 
@@ -10,18 +11,14 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    cb(null, uniqueName);
-  },
+  filename: (_req, file, cb) => cb(null, safeFilename(file.mimetype, IMAGE_TYPES)),
 });
 
 const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (IMAGE_TYPES[file.mimetype]) {
       cb(null, true);
     } else {
       cb(new Error('Somente imagens são permitidas'));
