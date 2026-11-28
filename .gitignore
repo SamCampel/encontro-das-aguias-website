@@ -10,6 +10,7 @@ node_modules/
 dist/
 build/
 backend/uploads/
+backend/private_uploads/
 
 # Logs and system files
 *.log

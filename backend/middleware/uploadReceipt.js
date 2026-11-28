@@ -1,8 +1,10 @@
 const multer = require('multer');
-const path = require('path');
 const fs = require('fs');
+const { RECEIPT_TYPES, safeFilename, PRIVATE_RECEIPTS_DIR } = require('../utils/uploadSafety');
 
-const uploadDir = path.join(__dirname, '..', 'uploads', 'receipts');
+// Comprovantes Pix são dados financeiros do cliente: ficam fora da pasta
+// pública e só o admin os acessa, pela rota autenticada.
+const uploadDir = PRIVATE_RECEIPTS_DIR;
 
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -10,18 +12,14 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    cb(null, uniqueName);
-  },
+  filename: (_req, file, cb) => cb(null, safeFilename(file.mimetype, RECEIPT_TYPES)),
 });
 
 const uploadReceipt = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf';
+    const allowed = Boolean(RECEIPT_TYPES[file.mimetype]);
     if (allowed) {
       cb(null, true);
     } else {
